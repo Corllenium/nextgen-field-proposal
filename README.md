@@ -16,4 +16,14 @@ Use Node.js 24 and npm. Run `npm ci`, `npm test`, then `npm run dev`. Run `npm r
 
 ## Scope
 
+### Inspect the 3D model
+
+Drag to orbit the schematic or select Floor plan and Elevation. Blocks share a front edge and appear side by side in input order. This view illustrates the section dimensions. It does not reconstruct the building’s actual placement, openings or roof shape.
+
+### Review a 3DScanner plan
+
+Use Try sample plan or open a JSON plan exported by [3DScanner](https://github.com/vincentlauriat/3DScanner). The demo reads the [FloorPlan and House fields](https://github.com/vincentlauriat/3DScanner/blob/main/RoomScanner/Domain/FloorPlan.swift) locally. The synthetic example in src/sample-plan.json contains a minimal metric outline. No hardware capture was tested.
+
+The importer accepts four-corner rectangles with optional repeated closing point. Adjacent normalized dot products and relative opposite-side differences must be within 0.02. These are demo filters, not field accuracy tolerances. The longer span defaults to length. Interior dimensions require correction against external measurements. Confirm the exterior and both roof heights before including a draft. Irregular shapes, overlaps, wall thickness, multistory alignment and scale require human review.
+
 The pilot describes future work on offline storage, review, sync, and optional scanning. The source links on the page distinguish personal work from third-party references. No production integrations or scan uploads are enabled.

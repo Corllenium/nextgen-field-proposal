@@ -1,70 +1,116 @@
+<script setup>
+import { computed, ref } from 'vue'
+import { project, layout } from './plan.js'
+const props=defineProps({rows:Array})
+const mode=ref('3D model'), yaw=ref(34), tilt=ref(29)
+const plan=computed(()=>mode.value==='Floor plan')
+const orbit=computed(()=>mode.value==='3D model')
+const blocks=computed(()=>layout(props.rows))
+let drag
+function start(e){
+  if(!orbit.value || !e.isPrimary) return
+  e.currentTarget.setPointerCapture(e.pointerId)
+  drag=[e.clientX,e.clientY,yaw.value,tilt.value]
+}
+function move(e){
+  if(!drag || !e.currentTarget.hasPointerCapture(e.pointerId))return
+  yaw.value=drag[2]+(e.clientX-drag[0])*.5
+  tilt.value=Math.max(4,Math.min(80,drag[3]+(e.clientY-drag[1])*.4))
+}
+function home(){yaw.value=34;tilt.value=29;mode.value='3D model'}
+const scene=computed(()=>{
+  const a=orbit.value?yaw.value*Math.PI/180:0
+  const t=plan.value?Math.PI/2:orbit.value?tilt.value*Math.PI/180:0
+  const cos=Math.cos(a),sin=Math.sin(a)
+  const polygons=[], texts=[]
+  const ordered=sin<0?[...blocks.value].reverse():blocks.value
+  const shape=(pts,fill,line='#164b42',weight=1.5)=>polygons.push({pts,fill,line,weight})
+  const caption=(pt,value,dy=0)=>texts.push({pt,value,dy})
+  for(const b of ordered){
+    const {x,width:w,length:l,peak:h,eave:e}=b
+    const right=x+w,mid=x+w/2
+    const warm=b.id%2===0
+    const roof=warm?['#b35b32','#eea264']:['#195948','#63a692']
+    const footprint=[[x,0,0],[right,0,0],[right,l,0],[x,l,0]]
+    if(plan.value){
+      shape(footprint,warm?'#ffead6':'#cce8de','#194a41',4)
+      caption([mid,l/2,0],b.name,-6)
+      caption([mid,l/2,0],l+' × '+w+' ft',16)
+      continue
+    }
+    const y=cos>=0?0:l
+    const side=sin>=0?right:x
+    const corner=(u,v)=>[x+u*w,y,v*e]
+    const rect=(u,v,du,dv,fill,fn=corner)=>shape([fn(u,v),fn(u+du,v),fn(u+du,v+dv),fn(u,v+dv)],fill,'#275948',1.1)
+    if(Math.abs(sin)>.001){
+      const wall=(u,v)=>[side,u*l,v*e]
+      rect(0,0,1,1,warm?'#dcc3a5':'#a8cabb',wall)
+      for(const k of [.17,.61]){
+        rect(k,.32,.22,.40,'#fdfcf2',wall)
+        rect(k+.014,.35,.192,.34,'#55867c',wall)
+        rect(k+.104,.35,.01,.34,'#edf8ed',wall)
+      }
+    }
+    if(Math.abs(cos)>.001){
+      shape([corner(0,0),corner(1,0),corner(1,1),[mid,y,h],corner(0,1)],warm?'#ffedd8':'#f9fcf4')
+      for(let j=1;j<10;j++)shape([corner(0,j/10),corner(1,j/10)],'none',warm?'#d5bb99':'#b2d2c2',.65)
+      if(b.id===2){
+        rect(.09,0,.82,.84,'#fffbef')
+        for(let j=0;j<4;j++)rect(.12+j*.195,.65,.17,.12,'#55867c')
+        for(let j=1;j<4;j++)shape([corner(.09,j*.16),corner(.91,j*.16)],'none','#93775f',.85)
+      }else{
+        rect(.425,0,.15,.75,'#205d51')
+        rect(.45,.36,.10,.31,'#b4ddd6')
+        for(const k of [.1,.70]){
+          rect(k,.28,.20,.45,'#fafcf5')
+          for(const s of [0,.085])for(const v of [0,.19])rect(k+.018+s,.32+v,.076,.17,'#79afa5')
+        }
+      }
+      if(h>e)shape([corner(0,1),corner(1,1)],'none','#769f93',1)
+    }
+    for(const sign of [-1,1]){
+      if(Math.sin(t)+sign*sin*Math.cos(t)*2*(h-e)/w<=0)continue
+      const edge=mid+sign*w/2
+      const at=(u,d)=>[mid+(edge-mid)*u,d,h+(e-h)*u]
+      shape([at(0,0),at(1,0),at(1,l),at(0,l)],roof[sign===1?0:1])
+      for(let j=1;j<14;j++)shape([at(0,j*l/14),at(1,j*l/14)],'none','#ffffff55',.85)
+    }
+    if(!orbit.value){
+      caption([mid,0,h],h+' ft peak',-14)
+      caption([mid,0,0],e+' ft eave',24)
+    }
+  }
+  const raw=pt=>project(pt,a,t)
+  const points=polygons.flatMap(s=>s.pts.map(raw))
+  if(!points.length)return {polygons:[],texts:[]}
+  const xs=points.map(p=>p[0]),ys=points.map(p=>p[1])
+  const x0=Math.min(...xs),y0=Math.min(...ys),dx=Math.max(...xs)-x0,dy=Math.max(...ys)-y0
+  const scale=Math.min(540/dx,304/dy)
+  function screen(pt){const [x,y]=raw(pt);return [300+(x-x0-dx/2)*scale,190+(y-y0-dy/2)*scale]}
+  const labels=texts.map(s=>({pos:screen(s.pt),value:s.value,dy:s.dy}))
+  const crowded=labels.some((s,i)=>labels.slice(0,i).some(q=>Math.abs(q.pos[0]-s.pos[0])<119 && Math.abs(q.pos[1]+q.dy-s.pos[1]-s.dy)<20))
+  return {polygons:polygons.map(s=>({...s,points:s.pts.map(screen).join(' ')})),texts:crowded?[]:labels,crowded}
+})
+</script>
 <template>
-<svg class="house" viewBox="0 0 640 455" role="img" aria-label="Illustrative gable house and attached garage. Dimension lines mark the peak, eave, width and length.">
-  <defs>
-    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
-      <path d="M32 0H0V32" fill="none" stroke="#bdd6c9" stroke-width=".9"/>
-    </pattern>
-    <pattern id="siding" width="6" height="8" patternUnits="userSpaceOnUse" patternTransform="skewY(16.7)">
-      <path d="M0 0H6" stroke="#8ebaaa" stroke-width="1"/>
-    </pattern>
-    <pattern id="roof" width="12" height="14" patternUnits="userSpaceOnUse" patternTransform="skewX(53)">
-      <path d="M0 0V14" stroke="#91c7b5" stroke-width="2"/>
-    </pattern>
-    <radialGradient id="edge"><stop offset=".52" stop-color="white"/><stop offset="1" stop-color="white" stop-opacity="0"/></radialGradient>
-    <mask id="fade"><rect width="640" height="455" fill="url(#edge)"/></mask>
-    <g id="window" stroke="#184b41">
-      <rect width="46" height="53" fill="#fafbf4"/>
-      <rect x="4" y="4" width="38" height="45" fill="#9ccebf"/>
-      <path d="M4 4H42L4 41Z" fill="#c2e1d7" stroke="none"/>
-      <path d="M23 4V49M4 25H42M-3 53H49" stroke-width="2"/>
+<figure class="viewer">
+  <div class="views" aria-label="Model view">
+    <button v-for="m in ['3D model','Floor plan','Elevation']" :key="m" :aria-pressed="mode===m" @click="mode=m">{{m}}</button>
+  </div>
+  <svg class="house" :class="{orbit}" viewBox="0 0 600 380" role="img" :aria-label="mode+' of complete sections in calculator order'" @pointerdown="start" @pointermove="move" @lostpointercapture="drag=null">
+    <defs><pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M0 24V0H24" fill="none" stroke="#b1ccbf" stroke-width=".65"/></pattern></defs>
+    <rect width="600" height="380" fill="url(#grid)"/>
+    <polygon v-for="(p,i) in scene.polygons" :key="i" :points="p.points" :fill="p.fill" :stroke="p.line" :stroke-width="p.weight" stroke-linejoin="round"/>
+    <g text-anchor="middle" font-size="18" font-weight="600" fill="#173c36" stroke="#f4f9f3" stroke-width="4" paint-order="stroke">
+      <text v-for="(s,i) in scene.texts" :key="i" :x="s.pos[0]" :y="s.pos[1]+s.dy">{{s.value}}</text>
+      <text v-if="!blocks.length" x="300" y="191">Complete a section to preview it.</text>
     </g>
-  </defs>
-  <rect width="640" height="455" fill="url(#grid)" mask="url(#fade)"/>
-  <g fill="none" stroke="#8aafa2" stroke-dasharray="5 6" stroke-width="1">
-    <path d="M47 246L493 380M14 292L330 134M241 362L570 197M390 396L605 288M46 105H203M32 151H90M204 104V20M361 28V3M567 312V148M454 368V399"/>
-  </g>
-  <path d="M84 257L451 367L596 300L389 165L207 186Z" fill="#c8dfd1"/>
-  <g stroke="#16493e" stroke-width="1.8" stroke-linejoin="round">
-    <path d="M90 256V151L204 104L318 219V324Z" fill="#f9faf1"/>
-    <path d="M90 256V151L204 104L318 219V324Z" fill="url(#siding)"/>
-    <path d="M318 219L475 141V246L318 324Z" fill="#95c0b0"/>
-    <path d="M204 96L361 18L488 145L331 223Z" fill="#286758"/>
-    <path d="M204 96L361 18L488 145L331 223Z" fill="url(#roof)"/>
-    <path d="M77 148L204 96L331 223V231L204 104L77 156Z" fill="#f9fbf5"/>
-    <path d="M331 223L488 145V153L331 231Z" fill="#609482"/>
-    <path d="M90 248L318 316V324L90 256Z" fill="#a8c8b9"/>
-    <g transform="matrix(1 .30 0 1 90 151)">
-      <use href="#window" x="19" y="20"/><use href="#window" x="161" y="20"/>
-      <rect x="92" y="20" width="42" height="84" fill="#fcfcf4"/>
-      <rect x="96" y="24" width="34" height="80" fill="#326859"/>
-      <rect x="102" y="30" width="22" height="30" fill="#b3dbca"/>
-      <path d="M113 30V60M102 45H124M102 68H124V97H102Z" fill="none"/>
-      <circle cx="126" cy="65" r="2.1" fill="#ffb06c" stroke="none"/>
-      <circle cx="114" cy="-28" r="13" fill="#b3dbca"/>
-      <path d="M101 -28H127M114 -41V-15M0 0H228"/>
-    </g>
-    <path d="M173 281L233 299L218 307L158 289Z" fill="#dbe5d9"/>
-    <path d="M158 289V294L218 312V307Z" fill="#9cbdaf"/>
-    <path d="M311 322V235L383 204L455 278V365Z" fill="#fffdf2"/>
-    <path d="M311 322V235L383 204L455 278V365Z" fill="url(#siding)"/>
-    <path d="M455 278L567 222V309L455 365Z" fill="#a0c9b7"/>
-    <path d="M383 196L495 140L577 223L465 279Z" fill="#397969"/>
-    <path d="M383 196L495 140L577 223L465 279Z" fill="url(#roof)"/>
-    <path d="M301 231L383 196L465 279V287L383 204L301 239Z" fill="#fbfff9"/>
-    <path d="M465 279L577 223V231L465 287Z" fill="#669786"/>
-    <g transform="matrix(1 .30 0 1 327 258)">
-      <rect width="112" height="69" fill="#dceee4"/>
-      <path d="M0 17H112M0 34H112M0 51H112" stroke-width="1"/>
-      <rect v-for="n in 4" :key="n" :x="7+(n-1)*26" y="5" width="19" height="8" fill="#639786" stroke-width="1"/>
-    </g>
-    <use href="#window" transform="matrix(.8 -.4 0 .84 491 272)"/>
-  </g>
-  <g stroke="#af5823" stroke-width="1.5" fill="none">
-    <path d="M41 104V256M36 109L46 99M36 261L46 251M65 151V256M60 156L70 146M60 261L70 251M85 285L310 353M85 279V291M310 347V359M472 389L585 333M472 383V395M585 327V339"/>
-  </g>
-  <g fill="#90411b" font-size="14" font-weight="600" text-anchor="middle">
-    <text transform="translate(30 181) rotate(-90)">Peak</text><text transform="translate(58 204) rotate(-90)">Eave</text>
-    <text transform="translate(194 339) rotate(16.7)">Width</text><text transform="translate(538 377) rotate(-26.6)">Length</text>
-  </g>
-</svg>
+  </svg>
+  <div class="spin" v-if="orbit">
+    <button aria-label="Rotate left" @click="yaw-=20">↶</button>
+    <button @click="home">Reset view</button>
+    <button aria-label="Rotate right" @click="yaw+=20">↷</button>
+  </div>
+  <figcaption>{{orbit?'Drag to rotate · ':''}}{{blocks.length}} of {{rows.length}} sections shown<br>{{scene.crowded?'Dimensions in calculator below':plan?'Length × width · schematic layout':'Illustrative layout · front edges aligned'}}</figcaption>
+</figure>
 </template>

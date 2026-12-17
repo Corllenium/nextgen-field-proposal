@@ -93,3 +93,27 @@ footer a:hover{color:#ffcfaa}
  .eyebrow:before{width:15px}.eyebrow{gap:7px}h2{font-size:34px}.split h2{margin:14px 0}h3{font-size:20px}
 }
 @media print{header,.actions,.controls,.remove,footer{display:none}.hero,.split,.calc{padding:15px 0;margin:auto;box-shadow:none;border:none}.hero figure{max-width:300px}.row,article{break-inside:avoid}}
+.viewer{margin-left:24px;min-width:0}
+.views,.spin,.scanButtons{display:flex;justify-content:center;gap:6px;flex-wrap:wrap}
+.views button,.spin button{border-radius:6px;padding:0 15px}
+.views [aria-pressed=true]{background:#154e41;color:white}
+.views{border-bottom:1px solid var(--line);padding-bottom:8px}
+.house.orbit{touch-action:pan-y;cursor:grab;user-select:none}
+.house.orbit:active{cursor:grabbing}
+.spin button{border:1px solid var(--line)}
+.spin button:not(:nth-child(2)){font-size:22px}
+figcaption{margin-top:12px;line-height:1.6}
+.scan{margin:24px 0;padding:22px;background:#edf5ef;border-radius:10px}
+.scanButtons{justify-content:start;margin-top:14px;gap:10px}
+.scan input[hidden]{display:none}
+.scan .add{background:white}
+.scan select{padding:10px;max-width:100%;font:inherit}
+.preview,.scan>label{display:block;margin-top:18px}
+.preview label,.row label.verify{display:flex;align-items:center;gap:12px;margin:12px 0;min-height:44px;grid-column:1/-1}
+input[type=checkbox]{width:21px;height:21px;accent-color:#115d4b;flex-shrink:0}
+button:disabled{color:white;background:#546862;cursor:not-allowed}
+.error{color:#953610}
+.row b small{display:block;font-weight:400}
+@media(max-width:1050px){.views button{padding:0 9px}.viewer{margin-left:0}}
+@media(max-width:520px){.scan{padding:14px}.views button{font-size:14px;padding:0 7px}.scanButtons .add{font-size:14px;padding:0 9px}.hero{padding-top:30px}}
+
