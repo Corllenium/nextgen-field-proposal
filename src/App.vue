@@ -27,7 +27,6 @@ function reset() {
   seq = 2
   restoring.value = false
 }
-const base='https://neuralyx.ai.dev-environment.site/projects/'
 const work=[
  ['BEXT AI Operating System','bext-ai-operating-system','I built a searchable Second Brain for company records. The Outlook add-in shows draft replies alongside their sources so a person can check them before sending.'],
  ['Blue Goat Lead Workbench','bluegoat-lead-workbench','I linked WhatConverts, GoHighLevel and Jobber to trace calls through quotes and sales. For this pilot, I’d use the same approach to link inspection records to jobs.'],
@@ -45,7 +44,7 @@ const skills=[
 <header><nav class="wrap" aria-label="Main">
   <a href="#top" class="brand"><svg viewBox="0 0 40 40" width="35" height="35" aria-hidden="true"><path fill="#125a48" d="M1 16 20 2l19 14v22H26V21L20 16l-6 5v17H1Z"/><path fill="#bd5a24" d="M17 26h6v12h-6z"/></svg>Gabriel Aquino</a>
   <div class="links"><a href="#calculator">Calculator</a><a href="#pilot">Pilot plan</a><a href="#skills">Skills</a></div>
-  <a class="outside" :href="base">Portfolio ↗</a>
+  <a class="outside" href="#work">My work</a>
 </nav></header>
 <main id="top">
   <section class="hero wrap">
@@ -95,8 +94,8 @@ const skills=[
     <p>These open-source tools and design notes are references for the proposed workflow.</p></div>
     <div class="steps"><article v-for="[title,url,desc] in skills" :key="url"><h3><a :href="url">{{title}} ↗</a></h3><p>{{desc}}</p></article></div>
   </section>
-  <section class="wrap split work"><div><div class="eyebrow">Selected work</div><h2>Systems I built</h2><p>Project walkthroughs from my Neuralyx portfolio.</p></div>
-    <div class="steps"><article v-for="[title,url,desc] in work" :key="url"><h3><a :href="base+url">{{title}} ↗</a></h3><p>{{desc}}</p></article></div>
+  <section id="work" class="wrap split work"><div><div class="eyebrow">Selected work</div><h2>Systems I built</h2><p>Three projects that shaped how I’d connect field measurements, office review and job records at Nextgen.</p></div>
+    <div class="steps"><article v-for="[title,slug,desc] in work" :id="slug" :key="slug"><h3>{{title}}</h3><p>{{desc}}</p></article></div>
   </section>
 </main>
 <footer><div class="wrap"><span>Gabriel Alvin Aquino · Independent proposal</span><a href="https://github.com/Corllenium/nextgen-field-proposal">View source ↗</a></div></footer>
