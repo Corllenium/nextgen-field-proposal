@@ -1,0 +1,1 @@
+{"name":"nextgen-field-proposal","private":true,"type":"module","scripts":{"dev":"vite","build":"vite build","test":"node --test","preview":"vite preview"},"dependencies":{"@vitejs/plugin-vue":"^6.1.1","vite":"^8.4.4","vue":"^3.5.47"}}
